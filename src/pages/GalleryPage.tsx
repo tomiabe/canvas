@@ -3,6 +3,8 @@ import { ArrowUpRight, Search } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
 import { api, type GalleryItem } from '../lib/api';
 import { openSketchInEditor } from '../lib/openSketch';
+import { curatedGallery } from '../data/curatedGallery';
+import { decodeShareConfig, sharedPayloadFromHash } from '../lib/share';
 
 export function GalleryPage() {
   const [items, setItems] = useState<GalleryItem[]>([]);
@@ -12,7 +14,34 @@ export function GalleryPage() {
   const [selected, setSelected] = useState<GalleryItem | null>(null);
 
   useEffect(() => {
-    api.gallery().then(data => setItems(data.items)).catch(e => setError(e instanceof Error ? e.message : 'Could not load the gallery'));
+    let cancelled = false;
+    const load = async () => {
+      const curated = await Promise.all(curatedGallery.map(async (work, index): Promise<GalleryItem | null> => {
+        try {
+          const url = new URL(work.remix);
+          if (url.protocol !== 'https:' || url.hostname !== 'canvas.tomiabe.com') return null;
+          const payload = sharedPayloadFromHash(url.hash);
+          if (!payload) return null;
+          return {
+            id: `curated-${index}`, title: work.title, description: work.description ?? '',
+            category: work.category ?? 'Generative', config: await decodeShareConfig(payload),
+            thumbnail_url: work.thumbnail ?? '', created_at: '', username: '', author_name: work.credit,
+          };
+        } catch { return null; }
+      }));
+      const published = curated.filter((item): item is GalleryItem => item !== null);
+      try {
+        const data = await api.gallery();
+        if (!cancelled) setItems([...published, ...data.items]);
+      } catch (e) {
+        if (!cancelled) {
+          setItems(published);
+          if (!published.length) setError(e instanceof Error ? e.message : 'Could not load the gallery');
+        }
+      }
+    };
+    void load();
+    return () => { cancelled = true; };
   }, []);
 
   const visible = useMemo(() => items.filter(item => {
@@ -37,11 +66,11 @@ export function GalleryPage() {
         </label>
       </div>
       {error && <p role="alert" className="mb-4 rounded-lg border border-canvas-line bg-canvas-raised p-3 text-[12px] text-canvas-art-gold">{error}</p>}
-      {visible.length === 0 ? (
+      {!error && visible.length === 0 ? (
         <div className="rounded-xl border border-canvas-line bg-canvas-surface p-10 text-center">
-          <p className="text-[14px] font-medium">No approved artworks yet</p>
-          <p className="mt-1 text-[12px] text-canvas-muted">Submissions appear here once a curator approves them.</p>
-          <a href="/submit" className="mt-4 inline-flex rounded-lg bg-canvas-white px-4 py-2 text-[12px] font-semibold text-canvas-bg">Submit your work</a>
+          <p className="text-base font-medium">{items.length ? 'No sketches match your search' : 'The gallery is just getting started'}</p>
+          <p className="mt-2 text-sm text-canvas-muted">{items.length ? 'Try another search or category.' : 'Be among the first to share a sketch. Submissions are reviewed before they appear here.'}</p>
+          {items.length ? <button type="button" onClick={() => { setSearch(''); setFilter('All'); }} className="mt-4 rounded-lg bg-canvas-white px-4 py-3 text-sm font-semibold text-canvas-bg">Clear filters</button> : <a href="/" className="mt-4 inline-flex rounded-lg bg-canvas-white px-4 py-3 text-sm font-semibold text-canvas-bg">Create a sketch</a>}
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -58,11 +87,12 @@ export function GalleryPage() {
       )}
       {selected && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-4" onClick={() => setSelected(null)}>
-          <div className="flex w-full max-w-2xl flex-col gap-4 rounded-xl border border-canvas-line bg-canvas-surface p-5" onClick={event => event.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label={selected.title} className="flex w-full max-w-2xl flex-col gap-4 rounded-xl border border-canvas-line bg-canvas-surface p-5" onClick={event => event.stopPropagation()}>
             {selected.thumbnail_url && <img src={selected.thumbnail_url} alt={selected.title} className="h-64 w-full rounded-lg object-cover" />}
             <div className="flex items-start justify-between"><div><h2 className="text-[20px] font-semibold">{selected.title}</h2><p className="text-[12px] text-canvas-muted">{selected.author_name} / {selected.category}</p></div><button type="button" onClick={() => setSelected(null)} className="text-canvas-muted">Close</button></div>
             {selected.description && <p className="text-[13px] leading-5 text-canvas-muted">{selected.description}</p>}
             <button type="button" onClick={() => openSketchInEditor(selected.config, selected.title)} className="flex h-10 w-fit items-center gap-2 rounded-lg bg-canvas-white px-4 text-[12px] font-semibold text-canvas-bg">Open in Canvas <ArrowUpRight size={14} /></button>
+            <p className="text-sm text-canvas-muted">Opening creates your own copy. The original stays in the gallery.</p>
           </div>
         </div>
       )}

@@ -1,12 +1,11 @@
 import { type QuotaNamespace, type Usage } from './quota';
 import { handleApi } from './api';
-import type { D1Database } from './auth';
+import type { D1Database } from './api';
 export { QuotaLimiter } from './quota';
 
 export interface Env {
   QUOTAS?: QuotaNamespace;
   DB?: D1Database;
-  SESSION_SECRET?: string;
   GLOBAL_DAILY_ATTEMPT_LIMIT?: string;
   GEMINI_API_KEY?: string;
   GROQ_API_KEY?: string;

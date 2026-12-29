@@ -38,13 +38,11 @@ The Wonder **Projects → Canvas** artboards are the visual reference for the mo
 
 AI creation is limited to 10 submissions per network each UTC day, with a short burst limit of 3 submissions per minute. A submission can include up to two automatic repair attempts. Templates, manual controls, playback, history, and export do not use the AI allowance.
 
-## Accounts, saved sketches and gallery
+## Gallery submissions
 
-Canvas has four additional routes: `/gallery`, `/sketches`, `/submit`, and `/moderation` (curators only). Sign in at `/signin`. Saved sketches, gallery submissions and approvals are stored in Cloudflare D1 (`canvas-data`), and sessions are signed cookies.
+People can submit their current sketch without an account. Canvas generates a remix link and sends the completed form to the [Canvas Gallery Submissions form](https://docs.google.com/forms/d/1aFj18HLfwc_St9pE-A5Tawoj4ckyDvZauQZxuWPHEFY/edit) through the Worker. Anyone with the remix link can open a copy of the sketch. Google Forms is configured to accept responses without sign-in.
 
-OAuth buttons for Google, Apple and Yahoo are shown but not configured yet. For development, sign in with a name and email using the local account form. To give an account curator access, set its `role` to `curator` in D1.
-
-The Worker schema lives in `worker/src/schema.sql`.
+The public form destination and field IDs are configured in `worker/src/api.ts`. If the form changes, update those values and redeploy the Worker. After reviewing a submission, add its title, credit, remix link, and optional description, category, and local image path to `src/data/curatedGallery.ts` and publish the updated site. The gallery also shows previously approved D1 entries. Account, cloud save and moderation APIs have been removed; existing database records are preserved.
 
 ## Run it locally
 
