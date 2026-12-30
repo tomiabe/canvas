@@ -1,0 +1,35 @@
+content:
+  - name: gallery
+    label: Canvas Gallery
+    type: collection
+    path: content/gallery
+    format: json
+    filename: '{year}-{month}-{day}-{hour}-{minute}-{second}-{primary}.json'
+    view:
+      fields: [visible, title, credit, category]
+    fields:
+      - name: title
+        label: Artwork title
+        type: string
+        required: true
+      - name: credit
+        label: Creator credit
+        type: string
+        required: true
+      - name: remix
+        label: Canvas remix link
+        type: string
+        required: true
+        description: Paste the complete remix link from the Google Form response. Open it in Canvas to review the sketch first.
+      - name: description
+        label: Description
+        type: text
+      - name: category
+        label: Category
+        type: string
+        description: Optional. For example, Patterns or Motion.
+      - name: visible
+        label: Visible in gallery
+        type: boolean
+        default: false
+        description: Turn on only after reviewing. Saving publishes a site update through GitHub.

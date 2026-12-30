@@ -15,16 +15,18 @@ interface CanvasRunnerProps {
   exportEvent?: ExportEvent | null;
   previewEnabled?: boolean;
   onReady?: () => void;
+  onSnapshot?: (image: string | null) => void;
+  galleryPreview?: boolean;
   onError?: (message: string) => void;
   onExportResult?: (result: { type: 'png' | 'gif' | 'video'; ok: boolean; message?: string }) => void;
 }
 
-export function CanvasRunner({ config, exportEvent, previewEnabled = true, onReady, onError, onExportResult }: CanvasRunnerProps) {
+export function CanvasRunner({ config, exportEvent, previewEnabled = true, onReady, onError, onExportResult, onSnapshot, galleryPreview = false }: CanvasRunnerProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [sketchError, setSketchError] = useState<string | null>(null);
   const [isReady, setIsReady] = useState(false);
-  const callbacks = useRef({ onReady, onError, onExportResult });
-  callbacks.current = { onReady, onError, onExportResult };
+  const callbacks = useRef({ onReady, onError, onExportResult, onSnapshot });
+  callbacks.current = { onReady, onError, onExportResult, onSnapshot };
   const exportType = useRef<'png' | 'gif' | 'video'>('png');
   const runId = useRef('');
   const libraryKey = (config.libraries ?? templates[config.templateId]?.libraries ?? []).join(',');
@@ -36,11 +38,12 @@ export function CanvasRunner({ config, exportEvent, previewEnabled = true, onRea
     setIsReady(false);
     runId.current = crypto.randomUUID();
     try {
-      iframeRef.current.srcdoc = generateHtml(config, runId.current);
+      iframeRef.current.srcdoc = generateHtml(config, runId.current, galleryPreview);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Invalid sketch code';
       setSketchError(message);
       callbacks.current.onError?.(message);
+      if (galleryPreview) callbacks.current.onSnapshot?.(null);
     }
   }, [config.templateId, config.seed, config.params.code, libraryKey, previewEnabled]);
 
@@ -58,7 +61,7 @@ export function CanvasRunner({ config, exportEvent, previewEnabled = true, onRea
       setSketchError(null);
       setIsReady(false);
       runId.current = crypto.randomUUID();
-      iframeRef.current.srcdoc = generateHtml(config, runId.current);
+      iframeRef.current.srcdoc = generateHtml(config, runId.current, galleryPreview);
     }
   }, [config.params, previewEnabled]);
 
@@ -84,6 +87,7 @@ export function CanvasRunner({ config, exportEvent, previewEnabled = true, onRea
       clearTimeout(readyTimer);
       setSketchError(message);
       callbacks.current.onError?.(message);
+      if (galleryPreview) callbacks.current.onSnapshot?.(null);
     };
     // Allow CDN loading separately from the short draw probation period.
     const deadline = setTimeout(() => fail('The sketch did not draw a canvas within 15 seconds.'), 15000);
@@ -93,11 +97,19 @@ export function CanvasRunner({ config, exportEvent, previewEnabled = true, onRea
         callbacks.current.onExportResult?.({ type: exportType.current, ok: true });
       } else if (event.data?.type === 'export-error') {
         callbacks.current.onExportResult?.({ type: exportType.current, ok: false, message: event.data.message });
+      } else if (event.data?.type === 'snapshot-ready') {
+        const image = event.data.message;
+        callbacks.current.onSnapshot?.(typeof image === 'string' && image.startsWith('data:image/png;base64,') && image.length < 2000000 ? image : null);
+      } else if (event.data?.type === 'snapshot-error') {
+        callbacks.current.onSnapshot?.(null);
       } else if (event.data?.type === 'sketch-error') {
         fail(event.data.message || 'Unknown error in generated sketch');
       } else if (event.data?.type === 'sketch-ready') {
         clearTimeout(deadline);
         setIsReady(true);
+        if (galleryPreview && callbacks.current.onSnapshot) {
+          setTimeout(() => iframeRef.current?.contentWindow?.postMessage({ type: 'snapshot' }, '*'), 500);
+        }
         readyTimer = setTimeout(() => {
           if (!settled) callbacks.current.onReady?.();
         }, 2000);
@@ -133,10 +145,10 @@ export function CanvasRunner({ config, exportEvent, previewEnabled = true, onRea
         ref={iframeRef}
         title="p5-canvas"
         className="w-full h-full border-none"
-        sandbox={config.templateId === 'custom-sketch'
+        sandbox={galleryPreview ? 'allow-scripts' : config.templateId === 'custom-sketch'
           ? 'allow-scripts allow-downloads'
           : 'allow-scripts allow-downloads allow-same-origin allow-popups'}
-        allow="microphone"
+        allow={galleryPreview ? undefined : 'microphone'}
         onLoad={() => {
           // Catch changes made while p5 and the sketch were still loading.
           if (templates[config.templateId]?.supportsLiveParams) {

@@ -8,6 +8,7 @@ import { ArtworkVersion } from '../lib/studio';
 import { templates } from '../templates';
 import { SketchConfig } from '../types';
 import { CodeViewer } from './CodeViewer';
+import { SketchThumbnail } from './SketchThumbnail';
 import { ControlPanel } from './ControlPanel';
 import { HistoryPanel } from './HistoryPanel';
 import { PromptBar } from './PromptBar';
@@ -67,19 +68,23 @@ function useVisibleHeight() {
   return height;
 }
 
+const gridTemplate = templates['grid-pattern'];
+const gridPreview: SketchConfig = {
+  templateId: gridTemplate.id,
+  seed: 152,
+  params: Object.fromEntries(gridTemplate.params.map(param => [param.id, param.default])),
+  libraries: gridTemplate.libraries,
+};
+
 function FeaturedTemplate({ onOpen }: { onOpen: () => void }) {
   return (
     <button type="button" onClick={onOpen} className="flex w-full items-center gap-4 rounded-xl border border-canvas-line bg-canvas-surface p-3 text-left">
-      <span aria-hidden="true" className="relative size-[122px] shrink-0 overflow-hidden rounded-lg bg-canvas-art-deep">
-        <span className="absolute inset-0 canvas-featured-glow" />
-        <span className="absolute left-[30%] top-[31%] size-1.5 rounded-full bg-canvas-art-gold canvas-featured-spark" />
-        <span className="absolute left-[70%] top-[22%] size-1 rounded-full bg-canvas-art-gold canvas-featured-spark" />
-        <span className="absolute left-[57%] top-[65%] size-2 rounded-full bg-canvas-art-gold canvas-featured-spark-large" />
-        <span className="absolute left-[22%] top-[78%] size-1 rounded-full bg-canvas-art-gold canvas-featured-spark-small" />
-      </span>
+      <div aria-hidden="true" className="pointer-events-none size-[122px] shrink-0 overflow-hidden rounded-lg bg-canvas-preview">
+        <SketchThumbnail config={gridPreview} className="size-full" />
+      </div>
       <span className="min-w-0 space-y-2">
-        <span className="block text-[15px] font-semibold">Particle System</span>
-        <span className="block text-[13px] leading-5 text-canvas-text/65">Make moving fields of light and motion.</span>
+        <span className="block text-[15px] font-semibold">Geometric Grid</span>
+        <span className="block text-[13px] leading-5 text-canvas-text/65">Play with shapes, patterns and colour.</span>
         <span className="block text-[13px] font-medium">Open template →</span>
       </span>
     </button>
@@ -117,7 +122,7 @@ export function MobileStudio(props: MobileStudioProps) {
       ) : (
         <header className="flex min-h-16 shrink-0 items-center justify-between border-b border-canvas-line px-6">
           <div className="flex items-center gap-2 text-[17px] font-semibold"><Palette size={20} /> Canvas</div>
-          <button type="button" onClick={() => setOverlay('history')} className="flex min-h-10 items-center gap-2 text-[13px] text-canvas-text/65"><History size={18} /> History</button>
+          <a href="/gallery" className="flex min-h-10 items-center gap-2 text-sm text-canvas-text/65">Gallery</a>
         </header>
       )}
 
@@ -183,7 +188,7 @@ export function MobileStudio(props: MobileStudioProps) {
               <button type="button" onClick={() => setOverlay('templates')} className="text-[13px] text-canvas-text/65">Browse all {Object.keys(templates).length - 1}</button>
             </div>
             <FeaturedTemplate onOpen={() => {
-              const template = templates['particle-system'];
+              const template = templates['grid-pattern'];
               props.onConfigChange({
                 templateId: template.id,
                 seed: Math.floor(Math.random() * 1000000),

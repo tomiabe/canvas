@@ -8,6 +8,7 @@ import { PromptBar } from './components/PromptBar';
 import { InfoPanel } from './components/InfoPanel';
 import { HistoryPanel } from './components/HistoryPanel';
 import { MobileStudio } from './components/MobileStudio';
+import { DesktopStart } from './components/DesktopStart';
 import { SketchFeedback } from './components/SketchFeedback';
 import { SketchConfig } from './types';
 import { templates } from './templates';
@@ -441,6 +442,13 @@ export default function App() {
       onOpenShared={() => { void handleOpenShared(); }} onDismissShared={clearSharedHash}
     />
   );
+
+  if (!hasAnyTemplate) return <DesktopStart config={config} onConfigChange={handleConfigChange} onGenerate={handleGenerate}
+    versions={studio.versions} currentId={studio.currentId} onRestore={id => navigateHistory({ type: 'restore', id })}
+    isGenerating={isGenerating} usage={usage} usageUnavailable={usageUnavailable} usageBlocked={usageBlocked}
+    warning={storageWarning} notice={notice} status={status} failure={failure}
+    onRetry={() => { void handleGenerate(lastPrompt.current, lastMode.current); }} onCancel={cancelGeneration}
+    sharedPayload={sharedPayload} shareError={shareError} onOpenShared={() => { void handleOpenShared(); }} onDismissShared={clearSharedHash} />;
 
   return (
     <div className="flex flex-col h-screen w-full bg-canvas-bg text-canvas-text overflow-hidden font-sans antialiased relative">

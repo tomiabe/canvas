@@ -46,7 +46,7 @@ export function getSketchScripts(config: SketchConfig): string[] {
   ].filter(Boolean) as string[];
 }
 
-export function generateHtml(config: SketchConfig, runId = ''): string {
+export function generateHtml(config: SketchConfig, runId = '', galleryPreview = false): string {
   const template = templates[config.templateId];
   if (!template) return '';
   const code = template.generateCode(config.params, config.seed);
@@ -60,6 +60,7 @@ export function generateHtml(config: SketchConfig, runId = ''): string {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  ${galleryPreview ? `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; connect-src 'none';">` : ''}
   <title>Canvas Sketch</title>
   <script>
     window.reportSketch = function(type, message) {
@@ -190,6 +191,19 @@ export function generateHtml(config: SketchConfig, runId = ''): string {
     
     // Listen for messages from parent
     window.addEventListener('message', (event) => {
+      if (event.data && event.data.type === 'snapshot') {
+        try {
+          var sketchCanvas = document.querySelector('canvas');
+          if (!sketchCanvas) throw new Error('No canvas');
+          var snapshotCanvas = document.createElement('canvas');
+          var scale = Math.min(480 / sketchCanvas.width, 480 / sketchCanvas.height, 1);
+          snapshotCanvas.width = Math.max(1, Math.round(sketchCanvas.width * scale));
+          snapshotCanvas.height = Math.max(1, Math.round(sketchCanvas.height * scale));
+          var context = snapshotCanvas.getContext('2d');
+          context.drawImage(sketchCanvas, 0, 0, snapshotCanvas.width, snapshotCanvas.height);
+          window.reportSketch('snapshot-ready', snapshotCanvas.toDataURL('image/png'));
+        } catch (error) { window.reportSketch('snapshot-error', 'Preview unavailable'); }
+      }
       if (event.data && event.data.type === 'export') {
         var exportType = event.data.exportType;
         if (exportType === 'gif') {

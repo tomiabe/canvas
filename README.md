@@ -42,7 +42,15 @@ AI creation is limited to 10 submissions per network each UTC day, with a short 
 
 People can submit their current sketch without an account. Canvas generates a remix link and sends the completed form to the [Canvas Gallery Submissions form](https://docs.google.com/forms/d/1aFj18HLfwc_St9pE-A5Tawoj4ckyDvZauQZxuWPHEFY/edit) through the Worker. Anyone with the remix link can open a copy of the sketch. Google Forms is configured to accept responses without sign-in.
 
-The public form destination and field IDs are configured in `worker/src/api.ts`. If the form changes, update those values and redeploy the Worker. After reviewing a submission, add its title, credit, remix link, and optional description, category, and local image path to `src/data/curatedGallery.ts` and publish the updated site. The gallery also shows previously approved D1 entries. Account, cloud save and moderation APIs have been removed; existing database records are preserved.
+The public form destination and field IDs are configured in `worker/src/api.ts`. If the form changes, update those values and redeploy the Worker.
+
+To add an approved work using Pages CMS:
+
+1. Open the Google Form response and review the sketch by opening its remix link in Canvas.
+2. Open the Canvas repository in Pages CMS and choose **Canvas Gallery** → **New entry**. Paste the full remix link and enter the title and creator credit; description and category are optional.
+3. Turn **Visible in gallery** on only after review, then save. Pages CMS writes a JSON file to `content/gallery/`; a push to `main` triggers the GitHub Pages deployment. The public gallery appears after the deployment completes. Turn visibility off and save to remove it from the site after the next deployment.
+
+The repository and its gallery files are public, including entries with visibility turned off. Do not put private information in them. Pages CMS must be connected to the repository after this configuration is deployed. Gallery cards generate a still preview from the submitted sketch in the browser; opening an item runs the sketch. Gallery previews run in an isolated frame with external network access restricted; sketches that require external assets, a microphone, or special permissions may not preview. When a sketch cannot generate a preview, visitors see a fallback. Previously approved D1 entries remain visible.
 
 ## Run it locally
 

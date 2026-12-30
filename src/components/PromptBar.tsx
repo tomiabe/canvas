@@ -10,7 +10,7 @@ interface PromptBarProps {
   onClose?: () => void;
   config?: SketchConfig;
   /** 'hero' is the centered prompt on the empty canvas; 'floating' edits an existing sketch. */
-  variant?: 'floating' | 'hero' | 'mobile-start' | 'mobile-refine' | 'desktop-dock';
+  variant?: 'floating' | 'hero' | 'mobile-start' | 'mobile-refine' | 'desktop-start' | 'desktop-dock';
   mode: GenerationMode;
   onModeChange: (mode: GenerationMode) => void;
   usage: AIUsage | null;
@@ -159,12 +159,24 @@ export function PromptBar({ onGenerate, isLoading, onClose, config, variant = 'f
     </div>
   );
 
+  if (variant === 'desktop-start') {
+    return <form onSubmit={handleSubmit} className="space-y-3">
+      <div className="rounded-xl border border-canvas-line bg-canvas-surface p-5 focus-within:border-canvas-white/50">
+        <label htmlFor="desktop-start-prompt" className="sr-only">Describe your sketch</label>
+        <textarea id="desktop-start-prompt" value={prompt} onChange={event => setPrompt(event.target.value)} disabled={isLoading} rows={3}
+          placeholder="A field of colourful particles drifting with the wind..." className="w-full resize-none bg-transparent text-base leading-6 outline-none placeholder:text-canvas-muted" />
+        <div className="flex items-center justify-between gap-3">{allowance}<button type="submit" disabled={!prompt.trim() || disabled}
+          className="min-h-11 rounded-lg bg-canvas-white px-5 text-sm font-semibold text-canvas-bg disabled:cursor-not-allowed disabled:opacity-45">{isLoading ? 'Creating…' : 'Create artwork'}</button></div>
+      </div>
+    </form>;
+  }
+
   if (isMobileStart) {
     return (
       <section className="space-y-6 px-6 pt-6">
         <div className="space-y-3">
           <h1 className="max-w-xs text-[30px] font-semibold leading-[1.12] tracking-tight">What would you like to make?</h1>
-          <p className="text-sm leading-relaxed text-canvas-text/65">Describe a scene, pattern or motion. Canvas will turn it into a live sketch.</p>
+          <p className="text-sm leading-relaxed text-canvas-text/65">Describe an idea and turn it into a live, editable sketch.</p>
         </div>
         <form onSubmit={handleSubmit} className="space-y-3">
           <label className="block">
